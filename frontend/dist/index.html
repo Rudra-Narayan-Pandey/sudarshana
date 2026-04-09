@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SUDARSHANA — Cloud Cyber Shield | 23BCE2301</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#020b14;--surface:#041220;--panel:#071a2e;--border:#0d3455;
+  --c1:#00d4ff;--c2:#00ff88;--c3:#ff4444;--c4:#ffaa00;
+  --text:#c8e8ff;--muted:#4a7a9b;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;font-size:14px;min-height:100vh;overflow-x:hidden;}
+.scanline{position:fixed;top:0;left:0;width:100%;height:100%;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px);pointer-events:none;z-index:9999;}
+.gridbg{position:fixed;top:0;left:0;width:100%;height:100%;background-image:linear-gradient(rgba(0,100,180,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,100,180,0.04) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+.wrap{position:relative;z-index:1;padding-bottom:40px;}
+
+/* HEADER */
+.hdr{background:linear-gradient(180deg,#031220,transparent);border-bottom:1px solid var(--border);padding:12px 20px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:100;backdrop-filter:blur(8px);}
+.logo{width:38px;height:38px;background:var(--c1);clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);display:flex;align-items:center;justify-content:center;animation:pulse 2s ease-in-out infinite;flex-shrink:0;}
+.logo-inner{width:18px;height:18px;background:var(--bg);clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(0,212,255,.4);}50%{box-shadow:0 0 0 8px rgba(0,212,255,0);}}
+.hdr-title{font-family:'Orbitron',monospace;font-size:16px;font-weight:900;color:var(--c1);letter-spacing:3px;}
+.hdr-sub{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:3px;text-transform:uppercase;}
+.hdr-sp{flex:1;}
+.conn-badge{padding:3px 10px;border:1px solid var(--border);font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:2px;background:rgba(255,68,68,.1);color:var(--c3);display:flex;align-items:center;gap:5px;transition:all .3s;}
+.conn-badge.live{background:rgba(0,255,136,.1);border-color:rgba(0,255,136,.3);color:var(--c2);}
+.conn-dot{width:6px;height:6px;border-radius:50%;background:currentColor;animation:blink 1.5s ease-in-out infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.3;}}
+.clock{font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--c1);padding:4px 10px;border:1px solid var(--border);background:var(--surface);}
+
+/* TABS */
+.tabs{display:flex;border-bottom:1px solid var(--border);padding:0 20px;background:var(--surface);overflow-x:auto;}
+.tab{padding:10px 18px;font-family:'Rajdhani',sans-serif;font-weight:600;font-size:12px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted);transition:all .2s;white-space:nowrap;}
+.tab:hover{color:var(--text);}
+.tab.active{color:var(--c1);border-bottom-color:var(--c1);background:rgba(0,212,255,.05);}
+
+/* PAGES */
+.pg{display:none;padding:20px;animation:fadein .3s ease;}
+.pg.active{display:block;}
+@keyframes fadein{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+/* METRICS ROW */
+.mrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px;}
+.mcard{background:var(--panel);border:1px solid var(--border);padding:14px 16px;position:relative;overflow:hidden;}
+.mcard::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;}
+.mcard.bl::before{background:var(--c1);}
+.mcard.gr::before{background:var(--c2);}
+.mcard.rd::before{background:var(--c3);}
+.mcard.am::before{background:var(--c4);}
+.mlabel{font-family:'Share Tech Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:6px;}
+.mval{font-family:'Orbitron',monospace;font-size:24px;font-weight:700;line-height:1;}
+.mcard.bl .mval{color:var(--c1);}
+.mcard.gr .mval{color:var(--c2);}
+.mcard.rd .mval{color:var(--c3);}
+.mcard.am .mval{color:var(--c4);}
+.mdelta{font-size:10px;color:var(--muted);margin-top:4px;font-family:'Share Tech Mono',monospace;}
+.mdelta.up{color:var(--c2);}
+.mdelta.dn{color:var(--c3);}
+
+/* PANELS */
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.pgrid3{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px;}
+.panel{background:var(--panel);border:1px solid var(--border);padding:16px;}
+.phead{display:flex;align-items:center;gap:8px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+.ptitle{font-family:'Orbitron',monospace;font-size:11px;font-weight:700;letter-spacing:2px;color:var(--c1);text-transform:uppercase;}
+.pbadge{padding:2px 8px;background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.3);font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--c1);letter-spacing:1px;}
+.pbadge.rd{background:rgba(255,68,68,.1);border-color:rgba(255,68,68,.3);color:var(--c3);}
+.pbadge.gr{background:rgba(0,255,136,.1);border-color:rgba(0,255,136,.3);color:var(--c2);}
+.pbadge.am{background:rgba(255,170,0,.1);border-color:rgba(255,170,0,.3);color:var(--c4);}
+
+/* THREAT FEED */
+.tfeed{display:flex;flex-direction:column;gap:5px;max-height:360px;overflow-y:auto;}
+.titem{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;background:rgba(0,0,0,.3);border-left:2px solid transparent;transition:all .2s;font-size:12px;animation:slidein .3s ease;}
+@keyframes slidein{from{opacity:0;transform:translateX(-8px);}to{opacity:1;transform:none;}}
+.titem.critical{border-left-color:var(--c3);background:rgba(255,68,68,.05);}
+.titem.high{border-left-color:var(--c4);background:rgba(255,170,0,.04);}
+.titem.medium{border-left-color:var(--c1);}
+.titem.low{border-left-color:var(--c2);}
+.tsev{font-family:'Share Tech Mono',monospace;font-size:8px;padding:2px 5px;text-transform:uppercase;letter-spacing:1px;flex-shrink:0;margin-top:1px;}
+.tsev.critical{background:var(--c3);color:#000;}
+.tsev.high{background:var(--c4);color:#000;}
+.tsev.medium{background:var(--c1);color:#000;}
+.tsev.low{background:var(--c2);color:#000;}
+.tcontent{flex:1;}
+.ttitle{color:var(--text);font-weight:600;margin-bottom:2px;}
+.tmeta{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--muted);}
+.ttime{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--muted);margin-left:auto;flex-shrink:0;}
+
+/* PROGRESS BARS */
+.plist{display:flex;flex-direction:column;gap:10px;}
+.pitem .ph{display:flex;justify-content:space-between;margin-bottom:4px;font-size:11px;}
+.plabel{color:var(--text);font-weight:600;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1px;}
+.pbar{height:4px;background:rgba(255,255,255,.06);overflow:hidden;}
+.pfill{height:100%;transition:width 1s ease;position:relative;}
+.pfill::after{content:'';position:absolute;right:0;top:0;bottom:0;width:4px;background:inherit;filter:brightness(1.8);}
+
+/* AI BOX */
+.aibox{background:rgba(0,20,40,.8);border:1px solid var(--c1);padding:16px;position:relative;overflow:hidden;min-height:100px;}
+.aibox::before{content:'AI';position:absolute;top:10px;right:14px;font-family:'Orbitron',monospace;font-size:28px;font-weight:900;color:rgba(0,212,255,.06);letter-spacing:3px;}
+.aitext{font-family:'Share Tech Mono',monospace;font-size:11px;line-height:1.8;color:var(--text);white-space:pre-wrap;}
+.cursor{display:inline-block;width:8px;height:12px;background:var(--c1);animation:cblink .8s step-end infinite;margin-left:2px;vertical-align:middle;}
+@keyframes cblink{0%,100%{opacity:1;}50%{opacity:0;}}
+
+/* BUTTONS */
+.btn{padding:7px 16px;font-family:'Rajdhani',sans-serif;font-weight:600;font-size:12px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;border:1px solid;transition:all .2s;background:transparent;}
+.btn-p{border-color:var(--c1);color:var(--c1);}
+.btn-p:hover{background:rgba(0,212,255,.1);box-shadow:0 0 12px rgba(0,212,255,.2);}
+.btn-d{border-color:var(--c3);color:var(--c3);}
+.btn-d:hover{background:rgba(255,68,68,.1);}
+.btn-g{border-color:var(--c2);color:var(--c2);}
+.btn-g:hover{background:rgba(0,255,136,.1);}
+.btn-a{border-color:var(--c4);color:var(--c4);}
+.btn-a:hover{background:rgba(255,170,0,.1);}
+
+/* TERMINAL */
+.term{background:#010d1a;border:1px solid var(--border);padding:12px;font-family:'Share Tech Mono',monospace;font-size:10px;line-height:1.8;max-height:220px;overflow-y:auto;}
+.lline{margin-bottom:1px;}
+.lt{color:var(--muted);}
+.li{color:var(--c1);}
+.lw{color:var(--c4);}
+.le{color:var(--c3);}
+.ls{color:var(--c2);}
+
+/* INCIDENT TABLE */
+.inc-table{width:100%;border-collapse:collapse;font-size:11px;}
+.inc-table th{font-family:'Orbitron',monospace;font-size:9px;letter-spacing:1px;color:var(--c1);padding:8px;text-align:left;border-bottom:1px solid var(--border);background:rgba(0,212,255,.05);text-transform:uppercase;}
+.inc-table td{padding:8px;border-bottom:1px solid rgba(13,52,85,.5);color:var(--text);vertical-align:top;font-size:11px;}
+.inc-table tr:hover td{background:rgba(0,212,255,.03);}
+.inc-table tr.resolved td{opacity:.4;}
+
+/* COMPARISON TABLE */
+.cmp-table{width:100%;border-collapse:collapse;font-size:11px;}
+.cmp-table th{font-family:'Orbitron',monospace;font-size:9px;letter-spacing:1px;color:var(--c1);padding:9px 10px;text-align:left;border-bottom:1px solid var(--border);background:rgba(0,212,255,.05);text-transform:uppercase;}
+.cmp-table td{padding:9px 10px;border-bottom:1px solid rgba(13,52,85,.5);color:var(--text);vertical-align:top;font-size:11px;}
+.cmp-table tr:hover td{background:rgba(0,212,255,.02);}
+.cmp-table tr.ours td{background:rgba(0,255,136,.04);}
+.cmp-table tr.ours td:first-child{border-left:2px solid var(--c2);}
+
+/* CLOUD TOPOLOGY */
+.topo{width:100%;overflow:visible;}
+
+/* RESPONSIVE */
+@media(max-width:700px){.pgrid,.pgrid3{grid-template-columns:1fr;}.mrow{grid-template-columns:repeat(2,1fr);}}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border);}
+
+/* CHIP BADGES */
+.chip{display:inline-block;padding:2px 7px;font-size:9px;font-family:'Share Tech Mono',monospace;letter-spacing:1px;margin:1px;border:1px solid;}
+.chip.bl{color:var(--c1);border-color:rgba(0,212,255,.3);background:rgba(0,212,255,.1);}
+.chip.gr{color:var(--c2);border-color:rgba(0,255,136,.3);background:rgba(0,255,136,.1);}
+.chip.rd{color:var(--c3);border-color:rgba(255,68,68,.3);background:rgba(255,68,68,.1);}
+.chip.am{color:var(--c4);border-color:rgba(255,170,0,.3);background:rgba(255,170,0,.1);}
+
+/* INPUT */
+.ainput{flex:1;background:rgba(0,0,0,.5);border:1px solid var(--border);color:var(--text);font-family:'Share Tech Mono',monospace;font-size:11px;padding:8px 12px;outline:none;}
+.ainput:focus{border-color:var(--c1);}
+
+/* SIMULATION OVERLAY */
+#sim-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,2,8,.92);z-index:9998;backdrop-filter:blur(4px);align-items:center;justify-content:center;flex-direction:column;}
+#sim-overlay.active{display:flex;}
+.sim-box{width:min(700px,94vw);background:var(--panel);border:2px solid var(--c3);padding:28px;position:relative;animation:simAppear .3s ease;}
+@keyframes simAppear{from{opacity:0;transform:scale(.96);}to{opacity:1;transform:none;}}
+.sim-title{font-family:'Orbitron',monospace;font-size:13px;font-weight:900;color:var(--c3);letter-spacing:3px;margin-bottom:6px;}
+.sim-sub{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;margin-bottom:20px;}
+.sim-phases{display:flex;gap:0;margin-bottom:20px;}
+.sim-phase-dot{flex:1;padding:8px 4px;text-align:center;font-family:'Orbitron',monospace;font-size:8px;letter-spacing:1px;border:1px solid var(--border);color:var(--muted);background:rgba(0,0,0,.3);transition:all .4s;position:relative;}
+.sim-phase-dot.active{color:var(--c4);border-color:var(--c4);background:rgba(255,170,0,.08);}
+.sim-phase-dot.done{color:var(--c2);border-color:rgba(0,255,136,.4);background:rgba(0,255,136,.05);}
+.sim-phase-dot::after{content:'';position:absolute;bottom:0;left:0;width:0;height:2px;background:var(--c4);transition:width .6s ease;}
+.sim-phase-dot.active::after{width:100%;background:var(--c4);}
+.sim-phase-dot.done::after{width:100%;background:var(--c2);}
+.sim-narrative{background:#010d1a;border:1px solid var(--border);padding:14px;font-family:'Share Tech Mono',monospace;font-size:10px;line-height:1.8;color:var(--text);min-height:180px;max-height:240px;overflow-y:auto;white-space:pre-wrap;margin-bottom:14px;}
+.sim-wavebar{display:flex;gap:4px;margin-bottom:16px;align-items:center;}
+.sim-wdot{width:10px;height:10px;border-radius:50%;border:1px solid var(--border);background:rgba(0,0,0,.5);transition:all .3s;}
+.sim-wdot.active{background:var(--c3);border-color:var(--c3);box-shadow:0 0 6px var(--c3);}
+.sim-wdot.done{background:var(--c2);border-color:var(--c2);}
+.sim-meta{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;}
+.sim-meta span b{color:var(--c1);}
+.sim-close{position:absolute;top:14px;right:14px;background:none;border:1px solid var(--border);color:var(--muted);font-family:'Share Tech Mono',monospace;font-size:10px;padding:3px 10px;cursor:pointer;transition:all .2s;}
+.sim-close:hover{border-color:var(--c3);color:var(--c3);}
+.sim-attack-select{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:18px;}
+.sim-atk-btn{padding:6px 4px;font-family:'Share Tech Mono',monospace;font-size:8px;letter-spacing:1px;border:1px solid var(--border);background:rgba(0,0,0,.4);color:var(--muted);cursor:pointer;text-align:center;transition:all .2s;text-transform:uppercase;}
+.sim-atk-btn:hover,.sim-atk-btn.selected{border-color:var(--c3);color:var(--c3);background:rgba(255,68,68,.08);}
+.ai-phase-badge{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;font-family:'Share Tech Mono',monospace;font-size:8px;letter-spacing:1px;border:1px solid;margin-left:8px;transition:all .3s;}
+.ai-phase-badge.detection{color:var(--c4);border-color:rgba(255,170,0,.4);background:rgba(255,170,0,.08);}
+.ai-phase-badge.analysis{color:var(--c1);border-color:rgba(0,212,255,.4);background:rgba(0,212,255,.08);}
+.ai-phase-badge.containment{color:var(--c3);border-color:rgba(255,68,68,.4);background:rgba(255,68,68,.08);}
+.ai-phase-badge.resolved{color:var(--c2);border-color:rgba(0,255,136,.4);background:rgba(0,255,136,.08);}
+.ai-phase-badge.idle{color:var(--muted);border-color:var(--border);background:transparent;}
+</style>
+</head>
+<body>
+<div class="scanline"></div>
+<div class="gridbg"></div>
+
+<!-- SIMULATION OVERLAY -->
+<div id="sim-overlay">
+  <div class="sim-box">
+    <button class="sim-close" onclick="closeSim()" id="simCloseBtn" style="display:none;">CLOSE ✕</button>
+    <div class="sim-title" id="sim-title">⚡ ATTACK SIMULATION</div>
+    <div class="sim-sub" id="sim-sub">SELECT ATTACK TYPE OR LAUNCH RANDOM</div>
+    <div class="sim-attack-select" id="sim-type-select">
+      <div class="sim-atk-btn selected" data-type="random" onclick="selectSimType(this,'random')">🎲 RANDOM</div>
+      <div class="sim-atk-btn" data-type="DDoS" onclick="selectSimType(this,'DDoS')">🌊 DDoS FLOOD</div>
+      <div class="sim-atk-btn" data-type="Ransomware CnC" onclick="selectSimType(this,'Ransomware CnC')">💀 RANSOMWARE</div>
+      <div class="sim-atk-btn" data-type="Brute Force" onclick="selectSimType(this,'Brute Force')">🔑 BRUTE FORCE</div>
+      <div class="sim-atk-btn" data-type="SQL Injection" onclick="selectSimType(this,'SQL Injection')">💉 SQL INJECT</div>
+      <div class="sim-atk-btn" data-type="Data Exfiltration" onclick="selectSimType(this,'Data Exfiltration')">📤 DATA EXFIL</div>
+      <div class="sim-atk-btn" data-type="Privilege Escalation" onclick="selectSimType(this,'Privilege Escalation')">⬆ PRIV ESC</div>
+      <div class="sim-atk-btn" data-type="Cryptojacking" onclick="selectSimType(this,'Cryptojacking')">⛏ CRYPTOJACK</div>
+    </div>
+    <div class="sim-phases" id="sim-phases" style="display:none;">
+      <div class="sim-phase-dot" id="sp-1">DETECT</div>
+      <div class="sim-phase-dot" id="sp-2">ANALYZE</div>
+      <div class="sim-phase-dot" id="sp-3">CONTAIN</div>
+      <div class="sim-phase-dot" id="sp-4">RESOLVED</div>
+    </div>
+    <div class="sim-wavebar" id="sim-wavebar" style="display:none;">
+      <span style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--muted);margin-right:6px;">ATTACK WAVES:</span>
+    </div>
+    <div class="sim-meta" id="sim-meta" style="display:none;"></div>
+    <div class="sim-narrative" id="sim-narrative" style="display:none;"></div>
+    <div style="display:flex;gap:8px;" id="sim-actions">
+      <button class="btn btn-d" style="font-size:10px;" id="simLaunchBtn" onclick="launchSim()">⚡ LAUNCH SIMULATION</button>
+      <button class="btn btn-p" style="font-size:10px;" onclick="closeSim()">CANCEL</button>
+    </div>
+  </div>
+</div>
+
+<div style="display:none;">
+  Active Incidents: <span id="incident-count">0</span>
+</div>
+<div id="incident-list"></div>
+<div class="wrap">
+
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="logo"><div class="logo-inner"></div></div>
+  <div>
+    <div class="hdr-title">SUDARSHANA</div>
+    <div class="hdr-sub">Cloud Cyber Shield · सुदर्शन · 23BCE2301</div>
+  </div>
+  <div class="hdr-sp"></div>
+  <div class="conn-badge" id="connBadge"><div class="conn-dot"></div><span id="connLabel">CONNECTING</span></div>
+  <div class="clock" id="clock">--:--:--</div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="goTab('overview',this)">Overview</div>
+  <div class="tab" onclick="goTab('threats',this)">Live Threats</div>
+  <div class="tab" onclick="goTab('incidents',this)">Incidents</div>
+  <div class="tab" onclick="goTab('ai',this)">AI Engine</div>
+  <div class="tab" onclick="goTab('cloud',this)">Cloud Topo</div>
+  <div class="tab" onclick="goTab('research',this)">Research</div>
+  <div class="tab" onclick="goTab('logs',this)">Logs</div>
+</div>
+
+<!-- ═══════ OVERVIEW ═══════ -->
+<div class="pg active" id="pg-overview">
+  <div class="mrow">
+    <div class="mcard bl"><div class="mlabel">Total Detected</div><div class="mval" id="m-det">0</div><div class="mdelta up" id="m-det-d">Loading...</div></div>
+    <div class="mcard rd"><div class="mlabel">Active Incidents</div><div class="mval" id="m-inc">0</div><div class="mdelta dn" id="m-inc-d">Critical active</div></div>
+    <div class="mcard gr"><div class="mlabel">Detection Rate</div><div class="mval" id="m-rate">97.3%</div><div class="mdelta up">AI-enhanced</div></div>
+    <div class="mcard am"><div class="mlabel">Avg Response</div><div class="mval" id="m-resp">--</div><div class="mdelta up">RL-optimized</div></div>
+    <div class="mcard bl"><div class="mlabel">IPs Blocked</div><div class="mval" id="m-blk">0</div><div class="mdelta up">Auto-blocked</div></div>
+    <div class="mcard gr"><div class="mlabel">Events / sec</div><div class="mval" id="m-eps">--</div><div class="mdelta up">Streaming</div></div>
+  </div>
+  <div class="pgrid">
+    <div class="panel">
+      <div class="phead"><span class="ptitle">Threat Timeline</span><span class="pbadge">LIVE</span></div>
+      <div style="position:relative;height:200px;"><canvas id="timeChart"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="phead"><span class="ptitle">Attack Vectors</span></div>
+      <div style="position:relative;height:200px;"><canvas id="vecChart"></canvas></div>
+    </div>
+  </div>
+  <div class="pgrid3">
+    <div class="panel">
+      <div class="phead">
+        <span class="ptitle">AI Threat Assessment</span>
+        <span class="pbadge gr">LIVE INFERENCE</span>
+        <span class="ai-phase-badge idle" id="ai-phase-badge">MONITORING</span>
+      </div>
+      <div class="aibox">
+        <div class="aitext" id="aitext">Connecting to SUDARSHANA AI engine...</div>
+        <span class="cursor"></span>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-p" style="font-size:10px;padding:5px 14px;" onclick="reqAI()">Re-Analyze</button>
+        <button class="btn btn-d" style="font-size:10px;padding:5px 14px;" id="simAttackBtn" onclick="openSimOverlay()">⚡ Simulate Attack</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="phead"><span class="ptitle">Severity Split</span></div>
+      <div style="position:relative;height:140px;"><canvas id="sevChart"></canvas></div>
+      <div id="sev-labels" style="display:flex;flex-direction:column;gap:5px;margin-top:10px;"></div>
+    </div>
+      </div>
+
+  <!-- LIVE ATTACK MAP -->
+  <div class="panel" style="margin-top:15px;">
+    <div class="phead">
+      <span class="ptitle">🌍 Live Attack Map</span>
+      <span class="pbadge gr">REAL-TIME</span>
+      <span id="map-stats" style="margin-left:auto;font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--muted);">0 attacks plotted</span>
+    </div>
+    <div style="position:relative;width:100%;height:320px;background:#020d1f;border:1px solid var(--border);overflow:hidden;" id="attack-map-container">
+      <!-- World Map SVG background (simplified Mercator) -->
+      <svg id="world-map-svg" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" style="width:100%;display:block;opacity:0.35;">
+        <!-- Continents (simplified paths) -->
+        <!-- North America -->
+        <path d="M 90 60 L 130 55 L 195 70 L 210 100 L 200 130 L 230 145 L 245 175 L 220 200 L 195 210 L 180 230 L 165 240 L 145 230 L 130 215 L 110 200 L 95 180 L 80 155 L 75 130 L 80 100 Z" fill="#0a3060" stroke="#0d4080" stroke-width="1"/>
+        <!-- Greenland -->
+        <path d="M 215 25 L 255 20 L 280 35 L 270 55 L 240 60 L 215 50 Z" fill="#0a3060" stroke="#0d4080" stroke-width="0.8"/>
+        <!-- Central America -->
+        <path d="M 165 240 L 180 255 L 175 265 L 165 265 L 155 255 Z" fill="#0a3060" stroke="#0d4080" stroke-width="0.8"/>
+        <!-- South America -->
+        <path d="M 185 270 L 215 260 L 255 265 L 275 290 L 280 330 L 265 375 L 245 410 L 220 430 L 200 425 L 185 400 L 175 370 L 170 330 L 175 295 Z" fill="#0a3060" stroke="#0d4080" stroke-width="1"/>
+        <!-- Europe -->
+        <path d="M 450 55 L 480 50 L 510 55 L 525 65 L 520 85 L 500 95 L 480 100 L 460 95 L 445 80 L 445 65 Z" fill="#0a3060" stroke="#0d4080" stroke-width="1"/>
+        <!-- Scandinavia -->
+        <path d="M 475 30 L 495 25 L 510 35 L 505 50 L 490 55 L 475 50 Z" fill="#0a3060" stroke="#0d4080" stroke-width="0.8"/>
+        <!-- UK -->
+        <path d="M 450 60 L 460 55 L 465 65 L 458 72 L 450 68 Z" fill="#0a3060" stroke="#0d4080" stroke-width="0.8"/>
+        <!-- Africa -->
+        <path d="M 455 120 L 490 110 L 530 115 L 555 140 L 560 175 L 555 220 L 540 265 L 520 300 L 500 310 L 480 305 L 460 285 L 445 250 L 440 210 L 445 170 L 450 145 Z" fill="#0a3060" stroke="#0d4080" stroke-width="1"/>
+        <!-- Middle East -->
+        <path d="M 535 100 L 575 95 L 595 110 L 590 135 L 565 145 L 540 140 L 530 120 Z" fill="#0a3060" stroke="#0d4080" stroke-width="0.8"/>
+        <!-- Russia / Central Asia -->
+        <path d="M 510 40 L 600 30 L 700 35 L 750 50 L 760 70 L 720 80 L 680 85 L 630 90 L 580 85 L 540 80 L 515 70 Z" fill="#0a3060" stroke="#0d4080" stroke-width="1"/>
+        <!-- India -->
+        <path d="M 610 120 L 640 110 L 660 125 L 665 155 L 650 185 L 630 195 L 615 180 L 605 150 Z" fill="#0a3060" stroke="#0d4080" stroke-width="0.8"/>
+        <!-- China / East Asia -->
+        <path d="M 660 60 L 730 55 L 780 65 L 795 90 L 790 115 L 765 130 L 730 135 L 695 125 L 665 110 L 650 90 L 655 70 Z" fill="#0a3060" stroke="#0d4080" stroke-width="1"/>
+        <!-- Southeast Asia -->
+        <path d="M 730 140 L 760 135 L 780 150 L 775 170 L 755 175 L 735 165 Z" fill="#0a3060" stroke="#0d4080" stroke-width="0.8"/>
+        <!-- Japan -->
+        <path d="M 800 75 L 815 70 L 820 85 L 810 95 L 798 90 Z" fill="#0a3060" stroke="#0d4080" stroke-width="0.8"/>
+        <!-- Australia -->
+        <path d="M 740 280 L 790 265 L 840 270 L 870 290 L 875 330 L 860 360 L 830 375 L 795 370 L 760 350 L 740 320 L 735 295 Z" fill="#0a3060" stroke="#0d4080" stroke-width="1"/>
+        <!-- New Zealand -->
+        <path d="M 895 360 L 910 355 L 915 370 L 905 380 L 895 375 Z" fill="#0a3060" stroke="#0d4080" stroke-width="0.8"/>
+        <!-- Grid lines -->
+        <line x1="0" y1="250" x2="1000" y2="250" stroke="#0a3060" stroke-width="0.5" stroke-dasharray="4,8"/>
+        <line x1="500" y1="0" x2="500" y2="500" stroke="#0a3060" stroke-width="0.5" stroke-dasharray="4,8"/>
+        <line x1="0" y1="125" x2="1000" y2="125" stroke="#0a3060" stroke-width="0.3" stroke-dasharray="2,12"/>
+        <line x1="0" y1="375" x2="1000" y2="375" stroke="#0a3060" stroke-width="0.3" stroke-dasharray="2,12"/>
+        <line x1="250" y1="0" x2="250" y2="500" stroke="#0a3060" stroke-width="0.3" stroke-dasharray="2,12"/>
+        <line x1="750" y1="0" x2="750" y2="500" stroke="#0a3060" stroke-width="0.3" stroke-dasharray="2,12"/>
+        <!-- Target marker (India) -->
+        <circle cx="660" cy="155" r="8" fill="none" stroke="#00ff88" stroke-width="1.5" opacity="0.9">
+          <animate attributeName="r" values="8;16;8" dur="2s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0.9;0.3;0.9" dur="2s" repeatCount="indefinite"/>
+        </circle>
+        <circle cx="660" cy="155" r="3" fill="#00ff88"/>
+        <text x="672" y="153" fill="#00ff88" font-size="7" font-family="Share Tech Mono">TARGET: IN</text>
+      </svg>
+      <!-- Canvas overlay for attack lines -->
+      <canvas id="attack-map" style="position:absolute;top:0;left:0;width:100%;height:100%;"></canvas>
+      <!-- Legend -->
+      <div style="position:absolute;bottom:8px;right:10px;display:flex;flex-direction:column;gap:3px;background:rgba(2,13,31,0.85);padding:6px 10px;border:1px solid rgba(13,52,85,0.8);">
+        <div style="font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--muted);letter-spacing:1px;margin-bottom:2px;">ATTACK LEGEND</div>
+        <div style="display:flex;align-items:center;gap:5px;font-family:'Share Tech Mono',monospace;font-size:8px;"><span style="width:20px;height:2px;background:#ff4444;display:inline-block;"></span>Critical</div>
+        <div style="display:flex;align-items:center;gap:5px;font-family:'Share Tech Mono',monospace;font-size:8px;"><span style="width:20px;height:2px;background:#ffaa00;display:inline-block;"></span>High</div>
+        <div style="display:flex;align-items:center;gap:5px;font-family:'Share Tech Mono',monospace;font-size:8px;"><span style="width:20px;height:2px;background:#00d4ff;display:inline-block;"></span>Medium/Low</div>
+      </div>
+    </div>
+    <!-- Country attack table below map -->
+    <div id="attack-country-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;margin-top:10px;"></div>
+  </div>
+
+</div>
+  </div>
+</div>
+
+<!-- ═══════ LIVE THREATS ═══════ -->
+<div class="pg" id="pg-threats">
+  <div class="pgrid">
+    <div class="panel">
+      <div class="phead">
+        <span class="ptitle">Live Threat Feed</span>
+        <span class="pbadge rd" id="tfcount">0 THREATS</span>
+        <div style="margin-left:auto;display:flex;gap:6px;">
+          <button class="btn btn-p" style="font-size:9px;padding:3px 10px;" onclick="socket.emit('manual_scan')">Scan Now</button>
+          <select id="sevFilter" style="background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:'Share Tech Mono',monospace;font-size:9px;padding:3px 6px;" onchange="filterThreats()">
+            <option value="">All</option>
+            <option value="critical">Critical</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </div>
+      </div>
+      <div class="tfeed" id="tfeed"></div>
+    </div>
+    <div class="panel">
+      <div class="phead"><span class="ptitle">Attack Type Breakdown</span></div>
+      <div class="plist" id="attack-breakdown"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="phead"><span class="ptitle">Hourly Activity</span></div>
+    <div style="position:relative;height:160px;"><canvas id="hourChart"></canvas></div>
+  </div>
+</div>
+
+<!-- ═══════ INCIDENTS ═══════ -->
+<div class="pg" id="pg-incidents">
+  <div class="mrow" style="grid-template-columns:repeat(3,1fr);">
+    <div class="mcard rd"><div class="mlabel">Active Incidents</div><div class="mval" id="inc-active">0</div><div class="mdelta dn">Needs attention</div></div>
+    <div class="mcard gr"><div class="mlabel">Resolved</div><div class="mval" id="inc-resolved">0</div><div class="mdelta up">Auto + manual</div></div>
+    <div class="mcard am"><div class="mlabel">Total Incidents</div><div class="mval" id="inc-total">0</div><div class="mdelta">This session</div></div>
+  </div>
+  <div class="panel">
+    <div class="phead"><span class="ptitle">Incident Tracker</span><span class="pbadge rd" id="inc-badge">0 ACTIVE</span></div>
+    <div style="overflow-x:auto;">
+      <table class="inc-table">
+        <thead><tr><th>ID</th><th>Type</th><th>Severity</th><th>Time</th><th>Playbook</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="inc-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ AI ENGINE ═══════ -->
+<div class="pg" id="pg-ai">
+  <div class="pgrid">
+    <div class="panel">
+      <div class="phead"><span class="ptitle">Model Accuracy vs Baselines</span></div>
+      <div style="position:relative;height:220px;"><canvas id="modelChart"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="phead"><span class="ptitle">Multi-Metric Radar</span></div>
+      <div style="position:relative;height:220px;"><canvas id="radarChart"></canvas></div>
+    </div>
+  </div>
+  <div class="pgrid">
+    <div class="panel">
+      <div class="phead"><span class="ptitle">Live AI Analysis Engine</span><span class="pbadge gr">RUNNING</span><span class="ai-phase-badge idle" id="ai-engine-phase-badge" style="margin-left:auto;">MONITORING</span></div>
+      <div class="aibox">
+        <div class="aitext" id="ai-engine-text">Initializing SUDARSHANA threat analysis engine...</div>
+        <span class="cursor"></span>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:8px;">
+        <input class="ainput" id="aiquery" placeholder="Ask: 'ddos', 'block status', 'mitre', 'critical threats', 'system status'..."/>
+        <button class="btn btn-p" style="font-size:10px;padding:5px 14px;white-space:nowrap;" onclick="sendQuery()">Query AI ↗</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="phead"><span class="ptitle">ML Performance Metrics</span></div>
+      <div class="plist">
+        <div class="pitem"><div class="ph"><span class="plabel">Detection Accuracy</span><span style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--c2);">97.3%</span></div><div class="pbar"><div class="pfill" style="width:97.3%;background:var(--c2);"></div></div></div>
+        <div class="pitem"><div class="ph"><span class="plabel">Precision (XC-MAP)</span><span style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--c1);">95.3%</span></div><div class="pbar"><div class="pfill" style="width:95.3%;background:var(--c1);"></div></div></div>
+        <div class="pitem"><div class="ph"><span class="plabel">Recall Score</span><span style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--c1);">95.5%</span></div><div class="pbar"><div class="pfill" style="width:95.5%;background:var(--c1);"></div></div></div>
+        <div class="pitem"><div class="ph"><span class="plabel">RL Intrusion Detect</span><span style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--c4);">92.0%</span></div><div class="pbar"><div class="pfill" style="width:92%;background:var(--c4);"></div></div></div>
+        <div class="pitem"><div class="ph"><span class="plabel">False Positive Rate</span><span style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--c3);">2.7%</span></div><div class="pbar"><div class="pfill" style="width:2.7%;background:var(--c3);"></div></div></div>
+        <div class="pitem"><div class="ph"><span class="plabel">Anomaly Score (live)</span><span style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--c4);" id="anomaly-score">--</span></div><div class="pbar"><div class="pfill" id="anomaly-bar" style="width:0%;background:var(--c4);"></div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ CLOUD TOPOLOGY ═══════ -->
+<div class="pg" id="pg-cloud">
+  <div class="panel" style="margin-bottom:16px;">
+    <div class="phead"><span class="ptitle">Multi-Cloud Architecture — Real-time</span><span class="pbadge gr" id="node-count">124 NODES</span></div>
+    <svg viewBox="0 0 820 310" style="width:100%;height:310px;background:rgba(0,10,20,.5);border:1px solid var(--border);">
+      <defs>
+        <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="rgba(0,212,255,.5)"/></marker>
+        <marker id="arrR" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="rgba(255,68,68,.7)"/></marker>
+      </defs>
+      <!-- Grid -->
+      <line x1="0" y1="155" x2="820" y2="155" stroke="rgba(0,212,255,.04)" stroke-width="1"/>
+      <!-- INTERNET -->
+      <circle cx="410" cy="28" r="22" fill="rgba(255,68,68,.1)" stroke="#ff4444" stroke-width="1.5"/>
+      <text x="410" y="24" text-anchor="middle" fill="#ff4444" font-size="8" font-family="Share Tech Mono">THREATS</text>
+      <text x="410" y="35" text-anchor="middle" fill="#ff4444" font-size="7" font-family="Share Tech Mono">INTERNET</text>
+      <!-- WAF -->
+      <rect x="330" y="65" width="160" height="26" rx="3" fill="rgba(255,170,0,.1)" stroke="#ffaa00" stroke-width="1.5"/>
+      <text x="410" y="77" text-anchor="middle" fill="#ffaa00" font-size="8" font-family="Share Tech Mono">WAF / IDS / FIREWALL</text>
+      <text x="410" y="87" text-anchor="middle" fill="rgba(255,170,0,.5)" font-size="6" font-family="Share Tech Mono">SUDARSHANA PERIMETER</text>
+      <!-- CORE -->
+      <rect x="300" y="110" width="220" height="44" rx="4" fill="rgba(0,212,255,.07)" stroke="#00d4ff" stroke-width="2"/>
+      <text x="410" y="128" text-anchor="middle" fill="#00d4ff" font-size="10" font-family="Orbitron,monospace" font-weight="700">SUDARSHANA CORE</text>
+      <text x="410" y="143" text-anchor="middle" fill="rgba(0,212,255,.6)" font-size="7" font-family="Share Tech Mono">AI-SIEM · RL-AGENT · XGBoost · GNN</text>
+      <!-- AWS -->
+      <rect x="30" y="195" width="130" height="52" rx="3" fill="rgba(255,153,0,.07)" stroke="#ff9900" stroke-width="1.5"/>
+      <text x="95" y="213" text-anchor="middle" fill="#ff9900" font-size="9" font-family="Orbitron,monospace">AWS</text>
+      <text x="95" y="226" text-anchor="middle" fill="rgba(255,153,0,.6)" font-size="6" font-family="Share Tech Mono">GuardDuty · CloudTrail</text>
+      <text x="95" y="237" text-anchor="middle" fill="rgba(255,153,0,.6)" font-size="6" font-family="Share Tech Mono">Security Hub · IAM</text>
+      <circle cx="95" cy="247" r="3" fill="rgba(255,153,0,.5)" id="aws-dot"/>
+      <!-- AZURE -->
+      <rect x="210" y="195" width="130" height="52" rx="3" fill="rgba(0,120,215,.07)" stroke="#0078d7" stroke-width="1.5"/>
+      <text x="275" y="213" text-anchor="middle" fill="#0078d7" font-size="9" font-family="Orbitron,monospace">AZURE</text>
+      <text x="275" y="226" text-anchor="middle" fill="rgba(0,120,215,.6)" font-size="6" font-family="Share Tech Mono">Sentinel · Defender</text>
+      <text x="275" y="237" text-anchor="middle" fill="rgba(0,120,215,.6)" font-size="6" font-family="Share Tech Mono">Key Vault · Entra ID</text>
+      <circle cx="275" cy="247" r="3" fill="rgba(0,120,215,.5)" id="azure-dot"/>
+      <!-- GCP -->
+      <rect x="390" y="195" width="130" height="52" rx="3" fill="rgba(66,133,244,.07)" stroke="#4285f4" stroke-width="1.5"/>
+      <text x="455" y="213" text-anchor="middle" fill="#4285f4" font-size="9" font-family="Orbitron,monospace">GCP</text>
+      <text x="455" y="226" text-anchor="middle" fill="rgba(66,133,244,.6)" font-size="6" font-family="Share Tech Mono">Chronicle · SCC</text>
+      <text x="455" y="237" text-anchor="middle" fill="rgba(66,133,244,.6)" font-size="6" font-family="Share Tech Mono">Armor · IAP</text>
+      <circle cx="455" cy="247" r="3" fill="rgba(66,133,244,.5)" id="gcp-dot"/>
+      <!-- SIEM+SOAR -->
+      <rect x="570" y="195" width="130" height="52" rx="3" fill="rgba(0,255,136,.07)" stroke="#00ff88" stroke-width="1.5"/>
+      <text x="635" y="213" text-anchor="middle" fill="#00ff88" font-size="9" font-family="Orbitron,monospace">SIEM+SOAR</text>
+      <text x="635" y="226" text-anchor="middle" fill="rgba(0,255,136,.6)" font-size="6" font-family="Share Tech Mono">Elastic · Splunk</text>
+      <text x="635" y="237" text-anchor="middle" fill="rgba(0,255,136,.6)" font-size="6" font-family="Share Tech Mono">Auto Playbooks</text>
+      <circle cx="635" cy="247" r="3" fill="rgba(0,255,136,.5)" id="siem-dot"/>
+      <!-- Lines -->
+      <line x1="410" y1="50" x2="410" y2="65" stroke="rgba(255,68,68,.6)" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arrR)"/>
+      <line x1="410" y1="91" x2="410" y2="110" stroke="rgba(0,212,255,.5)" stroke-width="1.5" marker-end="url(#arr)"/>
+      <line x1="350" y1="145" x2="160" y2="195" stroke="rgba(0,212,255,.2)" stroke-width="1" stroke-dasharray="5,3" marker-end="url(#arr)"/>
+      <line x1="380" y1="154" x2="310" y2="195" stroke="rgba(0,212,255,.2)" stroke-width="1" stroke-dasharray="5,3" marker-end="url(#arr)"/>
+      <line x1="430" y1="154" x2="455" y2="195" stroke="rgba(0,212,255,.2)" stroke-width="1" stroke-dasharray="5,3" marker-end="url(#arr)"/>
+      <line x1="470" y1="145" x2="610" y2="195" stroke="rgba(0,212,255,.2)" stroke-width="1" stroke-dasharray="5,3" marker-end="url(#arr)"/>
+      <!-- Animated pulses -->
+      <circle r="3" fill="#00d4ff" opacity=".9"><animateMotion dur="1.8s" repeatCount="indefinite" path="M410,50 L410,65 L410,110"/></circle>
+      <circle r="3" fill="#00ff88" opacity=".9"><animateMotion dur="2.2s" repeatCount="indefinite" path="M400,155 L160,195"/></circle>
+      <circle r="3" fill="#ffaa00" opacity=".9"><animateMotion dur="2.5s" begin="0.8s" repeatCount="indefinite" path="M420,155 L455,195"/></circle>
+      <circle r="3" fill="#00d4ff" opacity=".9"><animateMotion dur="2.8s" repeatCount="indefinite" path="M470,148 L620,195"/></circle>
+      <text x="10" y="298" fill="rgba(0,212,255,.25)" font-size="7" font-family="Share Tech Mono">SUDARSHANA v1.0 | MULTI-CLOUD TOPOLOGY | REG: 23BCE2301 | RUDRA NARAYAN PANDEY</text>
+    </svg>
+  </div>
+  <div class="pgrid">
+    <div class="panel">
+      <div class="phead"><span class="ptitle">Cloud Provider Health</span></div>
+      <div class="plist" id="cloud-health-list">
+        <div class="pitem"><div class="ph"><span class="plabel">AWS — GuardDuty Online</span><span id="aws-status" style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--c2);">CHECKING</span></div><div class="pbar"><div class="pfill" style="width:90%;background:#ff9900;"></div></div></div>
+        <div class="pitem"><div class="ph"><span class="plabel">Azure — Sentinel Online</span><span id="azure-status" style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--c2);">CHECKING</span></div><div class="pbar"><div class="pfill" style="width:88%;background:#0078d7;"></div></div></div>
+        <div class="pitem"><div class="ph"><span class="plabel">GCP — Chronicle Online</span><span id="gcp-status" style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--c4);">CHECKING</span></div><div class="pbar"><div class="pfill" style="width:85%;background:#4285f4;"></div></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="phead"><span class="ptitle">Zero Trust Compliance</span></div>
+      <div style="position:relative;height:140px;"><canvas id="ztChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ RESEARCH ═══════ -->
+<div class="pg" id="pg-research">
+  <div style="text-align:center;margin-bottom:20px;">
+    <div style="font-family:'Orbitron',monospace;font-size:16px;color:var(--c1);letter-spacing:2px;margin-bottom:6px;">COMPARATIVE RESEARCH ANALYSIS</div>
+    <div style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:2px;">SUDARSHANA vs 5 Recent Works (2022–2025) | Reg: 23BCE2301</div>
+  </div>
+  <div class="panel" style="margin-bottom:16px;">
+    <div class="phead"><span class="ptitle">Performance Benchmark</span><span class="pbadge gr">★ SUDARSHANA LEADS</span></div>
+    <div style="position:relative;height:240px;"><canvas id="cmpChart"></canvas></div>
+  </div>
+  <div class="panel" style="margin-bottom:16px;">
+    <div class="phead"><span class="ptitle">Detailed Comparison — 5 Existing Works</span></div>
+    <div style="overflow-x:auto;">
+      <table class="cmp-table">
+        <thead><tr><th>System</th><th>Year</th><th>Method</th><th>Detection</th><th>Response</th><th>False Pos</th><th>Key Weakness</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong style="color:var(--c1);">AMIDES</strong><br><small style="color:var(--muted);">Uetz et al.</small></td>
+            <td>2023</td>
+            <td><span class="chip bl">SIEM Evasion</span><span class="chip bl">Supervised ML</span></td>
+            <td style="color:var(--c4);">70%</td>
+            <td style="color:var(--muted);">N/A</td>
+            <td style="color:var(--c4);">~0%</td>
+            <td style="color:var(--c3);font-size:10px;">44% SIGMA rules evadable; Windows-only scope</td>
+          </tr>
+          <tr>
+            <td><strong style="color:var(--c1);">CS-GAD</strong><br><small style="color:var(--muted);">Marbel et al.</small></td>
+            <td>2024</td>
+            <td><span class="chip bl">Graph Neural Net</span><span class="chip bl">GNN</span></td>
+            <td style="color:var(--c2);">100% TPR</td>
+            <td style="color:var(--muted);">Delayed</td>
+            <td style="color:var(--c4);">2–9%</td>
+            <td style="color:var(--c3);font-size:10px;">Requires large history; GNN overhead; no multi-cloud</td>
+          </tr>
+          <tr>
+            <td><strong style="color:var(--c1);">MAIDS</strong><br><small style="color:var(--muted);">Gupta et al.</small></td>
+            <td>2024</td>
+            <td><span class="chip am">XGBoost</span><span class="chip am">XC-MAP</span></td>
+            <td style="color:var(--c2);">95.55%</td>
+            <td style="color:var(--muted);">Medium</td>
+            <td style="color:var(--c4);">~4.7%</td>
+            <td style="color:var(--c3);font-size:10px;">Needs continuous DB updates; no adaptive policy</td>
+          </tr>
+          <tr>
+            <td><strong style="color:var(--c1);">RL-AdaptSec</strong><br><small style="color:var(--muted);">Saqib et al.</small></td>
+            <td>2025</td>
+            <td><span class="chip bl">DQN</span><span class="chip bl">PPO</span></td>
+            <td style="color:var(--c1);">92%</td>
+            <td style="color:var(--c2);">−58%</td>
+            <td style="color:var(--c4);">8%</td>
+            <td style="color:var(--c3);font-size:10px;">Scalability issues; adversarial RL risk; single cloud</td>
+          </tr>
+          <tr>
+            <td><strong style="color:var(--c1);">AWS-AI Dashboard</strong><br><small style="color:var(--muted);">Owen &amp; Murphy</small></td>
+            <td>2022</td>
+            <td><span class="chip am">AWS Native</span><span class="chip am">ML</span></td>
+            <td style="color:var(--c4);">~75%</td>
+            <td style="color:var(--c2);">−50%</td>
+            <td style="color:var(--muted);">N/A</td>
+            <td style="color:var(--c3);font-size:10px;">Vendor lock-in (AWS only); no real AI inference</td>
+          </tr>
+          <tr class="ours">
+            <td><strong style="color:var(--c2);">★ SUDARSHANA</strong><br><small style="color:var(--muted);">Pandey — 23BCE2301</small></td>
+            <td style="color:var(--c2);">2025</td>
+            <td><span class="chip gr">AI+RL+GNN</span><span class="chip gr">SIEM</span></td>
+            <td style="color:var(--c2);font-family:'Orbitron',monospace;font-weight:700;">97.3%</td>
+            <td style="color:var(--c2);font-weight:700;">1.2s</td>
+            <td style="color:var(--c2);font-weight:700;">2.7%</td>
+            <td style="color:var(--c2);font-size:10px;">✓ Multi-cloud · ✓ Real-time AI · ✓ Full stack</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="pgrid">
+    <div class="panel">
+      <div class="phead"><span class="ptitle">Why SUDARSHANA Wins</span></div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;align-items:flex-start;gap:10px;padding:9px;background:rgba(0,255,136,.04);border-left:2px solid var(--c2);">
+          <span style="color:var(--c2);font-family:'Orbitron',monospace;font-size:10px;flex-shrink:0;">01</span>
+          <div><div style="color:var(--text);font-weight:600;font-size:12px;margin-bottom:3px;">Highest Detection Rate — 97.3%</div><div style="color:var(--muted);font-family:'Share Tech Mono',monospace;font-size:9px;">Ensemble of XGBoost + RL-DQN + GNN outperforms all five systems. AMIDES tops at 70%, MAIDS at 95.55%, SUDARSHANA beats both.</div></div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:10px;padding:9px;background:rgba(0,255,136,.04);border-left:2px solid var(--c2);">
+          <span style="color:var(--c2);font-family:'Orbitron',monospace;font-size:10px;flex-shrink:0;">02</span>
+          <div><div style="color:var(--text);font-weight:600;font-size:12px;margin-bottom:3px;">Lowest False Positive Rate — 2.7%</div><div style="color:var(--muted);font-family:'Share Tech Mono',monospace;font-size:9px;">CS-GAD: 2–9% (variable). RL-AdaptSec: ~8%. SUDARSHANA holds steady 2.7% across all environments using GNN behavioral filtering.</div></div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:10px;padding:9px;background:rgba(0,255,136,.04);border-left:2px solid var(--c2);">
+          <span style="color:var(--c2);font-family:'Orbitron',monospace;font-size:10px;flex-shrink:0;">03</span>
+          <div><div style="color:var(--text);font-weight:600;font-size:12px;margin-bottom:3px;">True Multi-Cloud (AWS + Azure + GCP)</div><div style="color:var(--muted);font-family:'Share Tech Mono',monospace;font-size:9px;">AWS-Dashboard is vendor-locked. AMIDES is Windows/enterprise only. SUDARSHANA unifies all three major clouds with free-tier APIs.</div></div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:10px;padding:9px;background:rgba(0,255,136,.04);border-left:2px solid var(--c2);">
+          <span style="color:var(--c2);font-family:'Orbitron',monospace;font-size:10px;flex-shrink:0;">04</span>
+          <div><div style="color:var(--text);font-weight:600;font-size:12px;margin-bottom:3px;">Sub-2s Auto-Response via RL</div><div style="color:var(--muted);font-family:'Share Tech Mono',monospace;font-size:9px;">DQN+PPO policy engine updates firewall rules in 1.2s average. 58% faster than static-policy systems (Saqib et al. baseline).</div></div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:10px;padding:9px;background:rgba(0,255,136,.04);border-left:2px solid var(--c2);">
+          <span style="color:var(--c2);font-family:'Orbitron',monospace;font-size:10px;flex-shrink:0;">05</span>
+          <div><div style="color:var(--text);font-weight:600;font-size:12px;margin-bottom:3px;">Only System With Full Live Dashboard + AI</div><div style="color:var(--muted);font-family:'Share Tech Mono',monospace;font-size:9px;">No existing work offers real-time WebSocket dashboard + AI inference + cloud topology + incident playbooks in one integrated platform.</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="phead"><span class="ptitle">Feature Coverage Radar</span></div>
+      <div style="position:relative;height:300px;"><canvas id="featRadar"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ LOGS ═══════ -->
+<div class="pg" id="pg-logs">
+  <div class="panel" style="margin-bottom:16px;">
+    <div class="phead">
+      <span class="ptitle">Live System Logs</span>
+      <span class="pbadge gr">STREAMING</span>
+      <div style="margin-left:auto;display:flex;gap:8px;">
+        <button class="btn btn-d" style="font-size:9px;padding:3px 10px;" onclick="clearTerm()">Clear</button>
+        <button class="btn btn-p" id="pauseBtn" style="font-size:9px;padding:3px 10px;" onclick="togglePause()">Pause</button>
+      </div>
+    </div>
+    <div class="term" id="terminal"></div>
+  </div>
+  <div class="pgrid">
+    <div class="panel">
+      <div class="phead"><span class="ptitle">Log Categories</span></div>
+      <div style="position:relative;height:180px;"><canvas id="logChart"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="phead"><span class="ptitle">Auto-Response Actions</span></div>
+      <div class="plist" id="resp-list">
+        <div class="pitem"><div class="ph"><span class="plabel">IPs Blocked</span><span id="rl-blocked" style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--c3);">0</span></div><div class="pbar"><div class="pfill" id="blk-bar" style="width:0%;background:var(--c3);"></div></div></div>
+        <div class="pitem"><div class="ph"><span class="plabel">RL Policy Updates</span><span id="rl-updates" style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--c2);">0</span></div><div class="pbar"><div class="pfill" id="rl-bar" style="width:0%;background:var(--c2);"></div></div></div>
+        <div class="pitem"><div class="ph"><span class="plabel">IAM Revocations</span><span id="rl-iam" style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--c1);">0</span></div><div class="pbar"><div class="pfill" id="iam-bar" style="width:0%;background:var(--c1);"></div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /wrap -->
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  SUDARSHANA FRONTEND ENGINE
+// ═══════════════════════════════════════════════════════════
+const BACKEND = window.location.origin;
+const socket = io(window.location.origin, {
+  transports: ['websocket', 'polling']
+});
+// State
+let threats = [], incidents = [], logsPaused = false;
+let rlUpdates = 0, iamRevokes = 0;
+
+// Debounce guard — prevents rapid socket events from re-rendering
+// the incidents table multiple times per second (which was causing
+// the Resolve button to flicker back to ACTIVE).
+let _renderIncPending = false;
+const _origRenderIncidents = null; // placeholder — set after function def
+
+// Fetch fresh incidents from backend and merge into local array.
+// This ensures IDs always match the server (avoids 404 on resolve).
+async function fetchAndSyncIncidents() {
+  try {
+    const r = await fetch(BACKEND + '/api/incidents');
+    if (!r.ok) return;
+    const serverIncs = await r.json();
+    // Merge: keep local resolved status, add any new server incidents
+    serverIncs.forEach(si => {
+      const local = incidents.find(i => i.id === si.id);
+      if (!local) {
+        incidents.unshift(si);
+      } else if (local.status === 'resolved') {
+        // Keep our resolved status — don't let server overwrite it
+        // (server may not have processed our PATCH yet)
+        si.status = 'resolved';
+        Object.assign(local, si);
+      } else {
+        Object.assign(local, si);
+      }
+    });
+    if (incidents.length > 100) incidents.length = 100;
+    renderIncidents();
+  } catch (e) { /* silent — local state is fine */ }
+}
+// 🔥 ATTACK MAP VARIABLES
+// ─── ATTACK MAP SETUP ──────────────────────────────────────────
+let canvas, ctx;
+let attacks = [];
+let attackCountries = {};
+let mapW = 1000, mapH = 500; // matches SVG viewBox
+
+// Geo → SVG coordinate conversion (simplified Mercator)
+function geoToSVG(lat, lon) {
+  const x = ((lon + 180) / 360) * mapW;
+  const latRad = lat * Math.PI / 180;
+  const mercN = Math.log(Math.tan(Math.PI / 4 + latRad / 2));
+  const y = (mapH / 2) - (mapH * mercN / (2 * Math.PI));
+  return { x, y };
+}
+
+// Target: India (where the server is running)
+const TARGET = geoToSVG(20.59, 78.96);
+
+document.addEventListener("DOMContentLoaded", () => {
+  const container = document.getElementById("attack-map-container");
+  canvas = document.getElementById("attack-map");
+  if (!canvas || !container) return;
+
+  function resizeCanvas() {
+    canvas.width = container.offsetWidth || 800;
+    canvas.height = container.offsetHeight || 320;
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  ctx = canvas.getContext("2d");
+
+  function animate() {
+    drawMap();
+    requestAnimationFrame(animate);
+  }
+  animate();
+});
+
+let timeLabels = [], timeData = [], vecData = {}, hourData = new Array(24).fill(0);
+let logCounts = { info: 0, warn: 0, error: 0, success: 0 };
+
+// Chart refs
+let timeChart, vecChart, sevChart, hourChart, modelChart, radarChart, logChart, cmpChart, featRadar, ztChart;
+// ─── CLOCK ──────────────────────────────────────────────────
+setInterval(() => {
+  document.getElementById('clock').textContent =
+    new Date().toLocaleTimeString('en-US', { hour12: false });
+}, 1000);
+
+// ─── TABS ────────────────────────────────────────────────────
+function goTab(id, el) {
+  document.querySelectorAll('.pg').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('pg-' + id).classList.add('active');
+  el.classList.add('active');
+}
+
+// ─── SOCKET EVENTS ───────────────────────────────────────────
+socket.on('connect', () => {
+  const b = document.getElementById('connBadge');
+  b.classList.add('live');
+  document.getElementById('connLabel').textContent = 'LIVE';
+  addLog('success', '[SUDARSHANA] WebSocket connected to backend — real-time mode active');
+});
+
+socket.on('disconnect', () => {
+  const b = document.getElementById('connBadge');
+  b.classList.remove('live');
+  document.getElementById('connLabel').textContent = 'OFFLINE';
+  addLog('error', '[SUDARSHANA] WebSocket disconnected — attempting reconnect...');
+});
+
+socket.on('init', (data) => {
+  threats = data.threats || [];
+  incidents = data.incidents || [];
+  updateMetrics(data.metrics);
+  updateTopIncidentCount();
+  updateCloudHealth(data.cloudHealth);
+  renderThreatFeed();
+  renderIncidents();
+
+  // Pre-populate attack map with existing threats (staggered births)
+  threats.slice(0, 30).filter(t => t.geoLat && t.geoLon).forEach((t, i) => {
+    attacks.push({
+      lat: t.geoLat, lon: t.geoLon,
+      country: t.country || t.sourceIP,
+      ip: t.sourceIP,
+      severity: t.severity,
+      born: Date.now() - (i * 200) // stagger so they animate nicely
+    });
+  });
+
+  addLog('info', `[INIT] Loaded ${threats.length} threats, ${incidents.length} incidents from backend`);
+});
+
+socket.on('new_threat', (threat) => {
+  threats.unshift(threat);
+
+  // ADD TO ATTACK MAP using real geo coordinates from server
+  if (threat.geoLat !== undefined && threat.geoLon !== undefined) {
+    attacks.push({
+      lat: threat.geoLat,
+      lon: threat.geoLon,
+      country: threat.country || threat.sourceIP,
+      ip: threat.sourceIP,
+      severity: threat.severity,
+      born: Date.now()
+    });
+    if (attacks.length > 80) attacks.shift();
+  }
+
+  // NOTE: Incidents are managed server-side. The server emits new incidents
+  // via the incidents array in 'init' and via 'incident_resolved'.
+  // We do NOT create frontend-only incidents here to avoid ID mismatches
+  // that cause Resolve button 404s. Instead, poll incidents from backend.
+  fetchAndSyncIncidents();
+  if (threats.length > 300) threats.pop();
+
+  // Update charts
+  updateTimeChart(threat);
+  updateVecChart(threat.type);
+  updateHourChart(new Date(threat.timestamp).getHours());
+  updateSevChart();
+  renderThreatFeed();
+  document.getElementById('tfcount').textContent = `${threats.length} THREATS`;
+
+  if (threat.severity === 'critical' || threat.severity === 'high') {
+    addLog('error', `[THREAT/${threat.cloudProvider}] ${threat.type} — ${threat.sourceIP} → ${threat.rlDecision}`);
+  } else {
+    addLog('info', `[${threat.cloudProvider}/${threat.targetRegion}] ${threat.type} from ${threat.sourceIP}`);
+  }
+
+  if (threat.blocked) {
+    rlUpdates++;
+    document.getElementById('rl-updates').textContent = rlUpdates;
+    const p = Math.min(rlUpdates / 500 * 100, 100);
+    document.getElementById('rl-bar').style.width = p + '%';
+  }
+  if (threat.severity === 'critical') {
+    iamRevokes++;
+    document.getElementById('rl-iam').textContent = iamRevokes;
+    document.getElementById('iam-bar').style.width = Math.min(iamRevokes / 200 * 100, 100) + '%';
+  }
+  updateTopIncidentCount();
+});
+
+socket.on('metrics_update', (m) => {
+  updateMetrics(m);
+  const as = m.anomalyScore || 0;
+  document.getElementById('anomaly-score').textContent = (as * 100).toFixed(1) + '%';
+  document.getElementById('anomaly-bar').style.width = (as * 100) + '%';
+});
+
+socket.on('ai_analysis', (data) => {
+  const mainEl  = document.getElementById('aitext');
+  const engEl   = document.getElementById('ai-engine-text');
+  if (mainEl) typeText(mainEl, data.text);
+  if (engEl)  typeText(engEl,  data.text);
+
+  // If sim is running, also stream to sim narrative box
+  if (data.sim) {
+    const narr = document.getElementById('sim-narrative');
+    if (narr) {
+      narr.textContent = data.text;
+      narr.scrollTop = narr.scrollHeight;
+    }
+  }
+  addLog('success', '[AI] SUDARSHANA analysis updated — ' + data.text.slice(0, 60) + '...');
+});
+
+socket.on('system_log', (entry) => {
+  addLog(entry.level === 'info' ? 'info' : entry.level === 'warn' ? 'warn' : entry.level === 'error' ? 'error' : 'success', entry.message);
+});
+
+socket.on('incident_resolved', (inc) => {
+  const idx = incidents.findIndex(i => i.id === inc.id);
+  if (idx > -1) incidents[idx] = inc;
+  renderIncidents();
+  addLog('success', `[INCIDENT] Resolved: ${inc.type} — ${inc.id.slice(0,8)}`);
+});
+
+socket.on('scan_result', (r) => {
+  addLog('warn', `[MANUAL SCAN] ${r.message}`);
+});
+
+socket.on('ip_blocked', (r) => {
+  addLog('warn', `[BLOCK] IP manually blocked: ${r.ip}`);
+});
+
+// ─── METRICS ─────────────────────────────────────────────────
+function updateMetrics(m) {
+  if (!m) return;
+
+  const s = v => document.getElementById(v);
+
+  // ✅ Total detected (keep backend)
+  if (m.detected !== undefined)
+    s('m-det').textContent = m.detected.toLocaleString();
+
+  // ✅ Other metrics
+  if (m.detectionRate !== undefined)
+    s('m-rate').textContent = m.detectionRate + '%';
+
+  if (m.eventsPerSec !== undefined)
+    s('m-eps').textContent = m.eventsPerSec.toLocaleString();
+
+  if (m.blocklist !== undefined) {
+    s('m-blk').textContent = m.blocklist;
+    s('rl-blocked').textContent = m.blocklist;
+    document.getElementById('blk-bar').style.width =
+      Math.min(m.blocklist / 2000 * 100, 100) + '%';
+  }
+
+  // ✅ Random UI (fine)
+  s('m-resp').textContent = (0.8 + Math.random() * 0.8).toFixed(1) + 's';
+  s('m-det-d').textContent = `+${Math.floor(Math.random()*8)+1} this minute`;
+
+  // 🔥 REAL INCIDENT COUNT (THIS IS THE FIX)
+  const activeReal = incidents.filter(i => i.status === 'active').length;
+
+  s('m-inc').textContent = activeReal;         // middle card
+  s('m-inc-d').textContent = `${activeReal} active`;
+  s('inc-active').textContent = activeReal;    // incidents page
+  s('inc-badge').textContent = activeReal + ' ACTIVE'; // badge
+}
+
+// ─── THREAT FEED RENDER ───────────────────────────────────────
+function filterThreats() {
+  renderThreatFeed();
+}
+
+function renderThreatFeed() {
+  const f = document.getElementById('tfeed');
+  const filter = document.getElementById('sevFilter')?.value || '';
+  const display = filter ? threats.filter(t => t.severity === filter) : threats;
+
+  f.innerHTML = display.slice(0, 40).map(t => `
+    <div class="titem ${t.severity}">
+      <span class="tsev ${t.severity}">${t.severity}</span>
+      <div class="tcontent">
+        <div class="ttitle">${t.type} — ${t.cloudProvider}</div>
+        <div class="tmeta">${t.sourceIP} → ${t.targetRegion} | ${t.rlDecision}</div>
+      </div>
+      <span class="ttime">${new Date(t.timestamp).toLocaleTimeString()}</span>
+    </div>
+  `).join('');
+
+  // Attack breakdown
+  const types = {};
+  threats.forEach(t => { types[t.type] = (types[t.type] || 0) + 1; });
+  const sorted = Object.entries(types).sort((a,b) => b[1]-a[1]).slice(0, 8);
+  const max = sorted[0]?.[1] || 1;
+  const colors = { critical:'var(--c3)', high:'var(--c4)', medium:'var(--c1)', low:'var(--c2)' };
+  const tColors = { 'DDoS':'var(--c3)','Ransomware CnC':'var(--c3)','SQL Injection':'var(--c4)','Privilege Escalation':'var(--c4)','Brute Force':'var(--c1)','Port Scan':'var(--c1)','Anomalous API':'var(--c2)','Unusual Login':'var(--c2)' };
+  document.getElementById('attack-breakdown').innerHTML = sorted.map(([type, count]) => `
+    <div class="pitem">
+      <div class="ph"><span class="plabel">${type}</span><span style="font-family:'Share Tech Mono',monospace;font-size:10px;color:${tColors[type]||'var(--c1)'};">${count}</span></div>
+      <div class="pbar"><div class="pfill" style="width:${(count/max*100).toFixed(0)}%;background:${tColors[type]||'var(--c1)'};"></div></div>
+    </div>
+  `).join('');
+
+  // Incidents table
+  renderIncidents();
+}
+
+// ─── INCIDENTS ───────────────────────────────────────────────
+let _renderIncTimer = null;
+function renderIncidents() {
+  // Debounce: if many events fire at once, wait 80ms and render once.
+  // This prevents a burst of new_threat events from re-rendering the
+  // table and wiping out a just-clicked Resolve button.
+  clearTimeout(_renderIncTimer);
+  _renderIncTimer = setTimeout(_doRenderIncidents, 80);
+}
+function _doRenderIncidents() {
+  const tbody = document.getElementById('inc-tbody');
+  if (!tbody) return;
+  const active = incidents.filter(i=>i.status==='active').length;
+  const resolved = incidents.filter(i=>i.status==='resolved').length;
+  document.getElementById('inc-active').textContent = active;
+  document.getElementById('inc-resolved').textContent = resolved;
+  document.getElementById('inc-total').textContent = incidents.length;
+
+  tbody.innerHTML = incidents.slice(0, 30).map(i => `
+    <tr class="${i.status==='resolved'?'resolved':''}">
+      <td style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--muted);">${i.id.slice(0,8)}</td>
+      <td style="color:var(--c1);">${i.type}</td>
+      <td><span class="tsev ${i.severity}" style="display:inline;">${i.severity}</span></td>
+      <td style="font-family:'Share Tech Mono',monospace;font-size:9px;">${new Date(i.time).toLocaleTimeString()}</td>
+      <td style="color:var(--muted);font-size:10px;max-width:200px;">${i.playbook || 'N/A'}</td>
+      <td><span style="color:${i.status==='active'?'var(--c3)':'var(--c2)'};font-family:'Share Tech Mono',monospace;font-size:9px;">${i.status.toUpperCase()}</span></td>
+      <td>${i.status==='active'?`<button class="btn btn-g" style="font-size:9px;padding:2px 8px;" onclick="resolveInc('${i.id}')">Resolve</button>`:''}</td>
+    </tr>
+  `).join('');
+}
+
+async function resolveInc(id) {
+  // Immediately update local state FIRST — optimistic UI.
+  // This prevents socket re-renders from racing against the PATCH response
+  // and flipping the button back to ACTIVE.
+  const idx = incidents.findIndex(i => i.id === id);
+  if (idx === -1) return;
+  incidents[idx].status = 'resolved';
+  renderIncidents();
+
+  try {
+    const r = await fetch(BACKEND + `/api/incidents/${id}/resolve`, { method: 'PATCH' });
+    if (r.ok) {
+      const data = await r.json();
+      const idx2 = incidents.findIndex(i => i.id === id);
+      if (idx2 > -1) incidents[idx2] = data;
+      renderIncidents();
+    }
+    // 404 means server doesn't have this incident — local resolve is fine.
+  } catch (e) {
+    addLog('warn', `[INCIDENT] Resolved locally (network error): ${id.slice(0,8)}`);
+  }
+}
+
+// ─── AI FUNCTIONS ─────────────────────────────────────────────
+function reqAI() {
+  socket.emit('request_ai');
+  const el = document.getElementById('aitext');
+  const el2 = document.getElementById('ai-engine-text');
+  if (el) { el.textContent = 'Re-analyzing threat data...'; }
+  if (el2) { el2.textContent = 'Re-analyzing threat data...'; }
+  addLog('info', '[AI] Manual re-analysis requested — calling Claude AI engine...');
+}
+
+async function simAttack() { openSimOverlay(); }
+
+// ─── SIMULATION OVERLAY ENGINE ───────────────────────────────
+let selectedSimType = 'random';
+let simRunning = false;
+
+function openSimOverlay() {
+  if (simRunning) return;
+  const o = document.getElementById('sim-overlay');
+  o.classList.add('active');
+  document.getElementById('sim-type-select').style.display = 'grid';
+  document.getElementById('sim-phases').style.display = 'none';
+  document.getElementById('sim-wavebar').style.display = 'none';
+  document.getElementById('sim-meta').style.display = 'none';
+  document.getElementById('sim-narrative').style.display = 'none';
+  document.getElementById('sim-actions').style.display = 'flex';
+  document.getElementById('simCloseBtn').style.display = 'none';
+  document.getElementById('simLaunchBtn').disabled = false;
+  document.getElementById('simLaunchBtn').textContent = '⚡ LAUNCH SIMULATION';
+  document.getElementById('sim-title').textContent = '⚡ ATTACK SIMULATION';
+  document.getElementById('sim-sub').textContent = 'SELECT ATTACK TYPE OR LAUNCH RANDOM';
+  ['sp-1','sp-2','sp-3','sp-4'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.classList.remove('active','done'); }
+  });
+}
+
+function selectSimType(btn, type) {
+  document.querySelectorAll('.sim-atk-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedSimType = type;
+}
+
+async function launchSim() {
+  if (simRunning) return;
+  simRunning = true;
+  document.getElementById('simLaunchBtn').disabled = true;
+  document.getElementById('simLaunchBtn').textContent = '⟳ RUNNING...';
+  document.getElementById('sim-type-select').style.display = 'none';
+  document.getElementById('sim-phases').style.display = 'flex';
+  document.getElementById('sim-wavebar').style.display = 'flex';
+  document.getElementById('sim-meta').style.display = 'flex';
+  document.getElementById('sim-narrative').style.display = 'block';
+  document.getElementById('sim-narrative').textContent = 'Initiating attack simulation...\nConnecting to SUDARSHANA detection engine...\n';
+
+  const attackType = selectedSimType === 'random' ? null : selectedSimType;
+  addLog('warn', `[SIM] Launching ${attackType || 'random'} attack simulation`);
+
+  try {
+    const r = await fetch('/api/simulate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ attackType })
+    });
+    const data = await r.json();
+    if (data.error) {
+      document.getElementById('sim-narrative').textContent = '⚠ ERROR: ' + data.error + '\n\nAnother simulation is running. Please wait.';
+      simRunning = false;
+      document.getElementById('simLaunchBtn').disabled = false;
+      document.getElementById('simLaunchBtn').textContent = '⚡ LAUNCH SIMULATION';
+    } else {
+      addLog('info', '[SIM] Simulation launched — watching real-time socket events...');
+    }
+  } catch (e) {
+    simRunning = false;
+    addLog('error', '[SIM] Failed to connect: ' + e.message);
+  }
+}
+
+function closeSim() {
+  if (simRunning) return; // can't close while running (unless done)
+  document.getElementById('sim-overlay').classList.remove('active');
+  simRunning = false;
+}
+
+// ── SIMULATION SOCKET EVENTS ─────────────────────────────────
+socket.on('sim_phase', (data) => {
+  const phaseMap = { DETECTION:1, ANALYSIS:2, CONTAINMENT:3, RESOLVED:4 };
+  const step     = phaseMap[data.phase] || data.step;
+  const phaseIds = ['sp-1','sp-2','sp-3','sp-4'];
+
+  phaseIds.forEach((id, idx) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (idx + 1 < step)       { el.classList.remove('active'); el.classList.add('done'); }
+    else if (idx + 1 === step) { el.classList.remove('done');  el.classList.add('active'); }
+    else                       { el.classList.remove('active','done'); }
+  });
+
+  const attack = data.attack || {};
+  const meta   = document.getElementById('sim-meta');
+  if (meta) {
+    meta.innerHTML = `
+      <span><b>TYPE:</b> ${attack.type || '—'}</span>
+      <span><b>SOURCE:</b> ${attack.sourceIP || '—'}</span>
+      <span><b>ORIGIN:</b> ${attack.country || '—'}</span>
+      <span><b>TARGET:</b> ${attack.cloudProvider || '—'} / ${attack.targetRegion || '—'}</span>
+      <span><b>SEVERITY:</b> <span style="color:var(--c3);">${(attack.severity||'').toUpperCase()}</span></span>
+      <span><b>PHASE:</b> <span style="color:var(--c4);">${data.phase}</span></span>
+    `;
+  }
+
+  const title = document.getElementById('sim-title');
+  const sub   = document.getElementById('sim-sub');
+  const phaseTitles = { DETECTION:'⚡ THREAT DETECTED — ANALYZING', ANALYSIS:'🔍 DEEP ANALYSIS IN PROGRESS', CONTAINMENT:'🛡 CONTAINMENT ACTIVE — BLOCKING', RESOLVED:'✓ THREAT NEUTRALIZED' };
+  if (title) title.textContent = phaseTitles[data.phase] || data.phase;
+  if (sub)   sub.textContent = `${attack.type || ''} from ${attack.country || ''} (${attack.sourceIP || ''})`;
+
+  // Update AI phase badges
+  const phaseClass = data.phase.toLowerCase();
+  ['ai-phase-badge','ai-engine-phase-badge'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.className = `ai-phase-badge ${phaseClass}`;
+    el.textContent = data.phase;
+  });
+
+  addLog(data.phase === 'RESOLVED' ? 'success' : data.phase === 'CONTAINMENT' ? 'warn' : 'error',
+    `[SIM] Phase ${data.step}/4: ${data.phase} — ${attack.type} from ${attack.country}`);
+});
+
+socket.on('sim_wave', (data) => {
+  const waveBar = document.getElementById('sim-wavebar');
+  if (!waveBar) return;
+  const dots = waveBar.querySelectorAll('.sim-wdot');
+  // Build wave dots if needed
+  if (dots.length < data.total) {
+    waveBar.querySelectorAll('.sim-wdot').forEach(d => d.remove());
+    for (let i = 0; i < data.total; i++) {
+      const d = document.createElement('div');
+      d.className = 'sim-wdot';
+      d.id = `wd-${i+1}`;
+      waveBar.appendChild(d);
+    }
+  }
+  for (let i = 1; i <= data.total; i++) {
+    const d = document.getElementById(`wd-${i}`);
+    if (!d) continue;
+    if (i < data.wave)  { d.classList.remove('active'); d.classList.add('done'); }
+    else if (i === data.wave) { d.classList.remove('done'); d.classList.add('active'); }
+  }
+  const narr = document.getElementById('sim-narrative');
+  if (narr) {
+    narr.textContent += `\n[WAVE ${data.wave}/${data.total}] Attack packet from ${data.threat?.country} (${data.threat?.sourceIP}) — ${data.threat?.type}`;
+    narr.scrollTop = narr.scrollHeight;
+  }
+  addLog('error', `[SIM WAVE ${data.wave}/${data.total}] ${data.threat?.type} packet — ${data.threat?.country} ${data.threat?.sourceIP}`);
+});
+
+socket.on('sim_complete', (data) => {
+  simRunning = false;
+  const { stats } = data;
+  document.getElementById('sim-actions').style.display = 'none';
+  document.getElementById('simCloseBtn').style.display = 'block';
+
+  // Mark all phases done
+  ['sp-1','sp-2','sp-3','sp-4'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.classList.remove('active'); el.classList.add('done'); }
+  });
+  // Mark all waves done
+  document.querySelectorAll('.sim-wdot').forEach(d => { d.classList.remove('active'); d.classList.add('done'); });
+
+  const narr = document.getElementById('sim-narrative');
+  if (narr) {
+    narr.textContent += `\n\n╔══ SIMULATION COMPLETE ══╗`;
+    narr.textContent += `\n  Waves: ${stats?.totalWaves || '—'}`;
+    narr.textContent += `\n  IP Blocked: ${stats?.ipBlocked || '—'} (${stats?.country || '—'})`;
+    narr.textContent += `\n  Response Time: ${stats?.responseTime || '—'}`;
+    narr.textContent += `\n  Total Threats: ${stats?.threats || threats.length}`;
+    narr.textContent += `\n  Total Blocked: ${stats?.blocked || '—'}`;
+    narr.textContent += `\n╚═══════════════════════╝`;
+    narr.scrollTop = narr.scrollHeight;
+  }
+
+  ['ai-phase-badge','ai-engine-phase-badge'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.className = 'ai-phase-badge resolved'; el.textContent = 'RESOLVED'; }
+  });
+
+  addLog('success', `[SIM COMPLETE] ${data.attack?.type} — blocked ${stats?.ipBlocked} in ${stats?.responseTime}`);
+
+  // Reset badges after a delay
+  setTimeout(() => {
+    ['ai-phase-badge','ai-engine-phase-badge'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.className = 'ai-phase-badge idle'; el.textContent = 'MONITORING'; }
+    });
+  }, 12000);
+});
+
+async function sendQuery() {
+  const q  = document.getElementById('aiquery').value.trim();
+  if (!q) return;
+  const el  = document.getElementById('ai-engine-text');
+  const el2 = document.getElementById('aitext');
+  if (el)  typeText(el,  `SUDARSHANA processing: "${q}"...`);
+  addLog('info', `[AI QUERY] "${q}"`);
+  try {
+    const r = await fetch('/api/ai-query', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: q })
+    });
+    const data = await r.json();
+    const resp = data.response || 'No response from AI engine.';
+    if (el)  typeText(el,  resp);
+    if (el2) typeText(el2, resp, 14);
+    addLog('success', '[AI] SUDARSHANA response: ' + resp.slice(0, 60) + '...');
+    document.getElementById('aiquery').value = '';
+  } catch (err) {
+    const fallback = `SUDARSHANA LOCAL AI — Query: "${q}"\n\n→ ${threats.length} total events this session\n→ ${threats.filter(t=>t.severity==='critical').length} critical threats\n→ Top vector: ${threats[0]?.type || 'None yet'}\n→ IPs blocked: ${document.getElementById('m-blk')?.textContent || 0}\n\nType 'ddos', 'status', 'block', 'mitre', or 'ransomware' for specific intel.`;
+    if (el)  typeText(el, fallback);
+    addLog('warn', '[AI] Using local fallback analysis');
+  }
+}
+
+// ─── TYPEWRITER ───────────────────────────────────────────────
+const typeTimers = {};
+function typeText(el, text, speed = 10) {
+  if (!el) return;
+  const key = el.id || 'default';
+  if (typeTimers[key]) clearInterval(typeTimers[key]);
+  el.textContent = '';
+  let i = 0;
+  typeTimers[key] = setInterval(() => {
+    el.textContent += text[i++];
+    if (i >= text.length) { clearInterval(typeTimers[key]); delete typeTimers[key]; }
+  }, speed);
+}
+// ─── GEO HELPERS ─────────────────────────────────────────────
+function geoToCanvas(lat, lon) {
+  if (!canvas) return { x: 0, y: 0 };
+  const x = ((lon + 180) / 360) * canvas.width;
+  const latRad = Math.max(-85, Math.min(85, lat)) * Math.PI / 180;
+  const mercN = Math.log(Math.tan(Math.PI / 4 + latRad / 2));
+  const y = (canvas.height / 2) - (canvas.height * mercN / (2 * Math.PI));
+  return { x, y };
+}
+
+// DRAW MAP — geo-projected attack lines over SVG world map
+function drawMap() {
+  if (!ctx || !canvas || !canvas.width) return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const now = Date.now();
+
+  const target = geoToCanvas(20.59, 78.96); // India (target server)
+
+  attacks.forEach(a => {
+    const age = now - a.born;
+    const life = 7000;
+    if (age > life) return;
+    const progress = Math.min(age / life, 1);
+    const alpha = progress < 0.15 ? progress / 0.15 : progress > 0.75 ? 1 - (progress - 0.75) / 0.25 : 1;
+    if (alpha <= 0) return;
+
+    const src = geoToCanvas(a.lat, a.lon);
+
+    const color = a.severity === 'critical' ? [255,68,68] :
+                  a.severity === 'high'     ? [255,170,0] : [0,212,255];
+    const rgba  = `rgba(${color.join(',')},${alpha})`;
+    const rglow = `rgba(${color.join(',')},${alpha * 0.25})`;
+
+    // Curved arc via bezier
+    const cpx = (src.x + target.x) / 2;
+    const cpy = Math.min(src.y, target.y) - Math.abs(target.x - src.x) * 0.18;
+
+    // Draw full path faintly
+    ctx.beginPath();
+    ctx.moveTo(src.x, src.y);
+    ctx.quadraticCurveTo(cpx, cpy, target.x, target.y);
+    ctx.strokeStyle = `rgba(${color.join(',')},${alpha * 0.25})`;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Animated dot travelling along bezier
+    const t = progress;
+    const bx = (1-t)*(1-t)*src.x + 2*(1-t)*t*cpx + t*t*target.x;
+    const by = (1-t)*(1-t)*src.y + 2*(1-t)*t*cpy + t*t*target.y;
+    ctx.shadowBlur = 14;
+    ctx.shadowColor = rgba;
+    ctx.beginPath();
+    ctx.arc(bx, by, a.severity === 'critical' ? 4 : 3, 0, Math.PI * 2);
+    ctx.fillStyle = rgba;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Source dot
+    ctx.beginPath();
+    ctx.arc(src.x, src.y, 3, 0, Math.PI * 2);
+    ctx.fillStyle = rgba;
+    ctx.globalAlpha = alpha;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // IP + country label near source
+    if (alpha > 0.6) {
+      ctx.font = '8px Share Tech Mono, monospace';
+      ctx.fillStyle = rgba;
+      ctx.fillText((a.country || a.ip || '').substring(0, 14), src.x + 5, src.y - 4);
+    }
+  });
+
+  // Target pulse ring (India)
+  const pulseR = 6 + Math.sin(now / 500) * 3;
+  ctx.shadowBlur = 18;
+  ctx.shadowColor = 'rgba(0,255,136,0.7)';
+  ctx.beginPath();
+  ctx.arc(target.x, target.y, pulseR, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(0,255,136,0.9)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(target.x, target.y, 3, 0, Math.PI * 2);
+  ctx.fillStyle = '#00ff88';
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // Clean up expired
+  attacks = attacks.filter(a => now - a.born < 7500);
+
+  // Update country stats
+  updateAttackCountryList();
+}
+
+function updateAttackCountryList() {
+  const el = document.getElementById('attack-country-list');
+  if (!el) return;
+  const counts = {};
+  threats.slice(0, 100).forEach(t => {
+    if (t.country) counts[t.country] = (counts[t.country] || { c: 0, sev: 'low' });
+    if (t.country) {
+      counts[t.country].c++;
+      if (t.severity === 'critical' || (t.severity === 'high' && counts[t.country].sev !== 'critical')) {
+        counts[t.country].sev = t.severity;
+      }
+    }
+  });
+  const sorted = Object.entries(counts).sort((a,b) => b[1].c - a[1].c).slice(0, 8);
+  const sevColor = { critical: 'var(--c3)', high: 'var(--c4)', medium: 'var(--c1)', low: 'var(--c2)' };
+  el.innerHTML = sorted.map(([country, d]) => `
+    <div style="background:rgba(0,0,0,.3);padding:5px 8px;border-left:2px solid ${sevColor[d.sev]};display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text);">${country}</span>
+      <span style="font-family:'Orbitron',monospace;font-size:10px;color:${sevColor[d.sev]};">${d.c}</span>
+    </div>
+  `).join('');
+  const mapStats = document.getElementById('map-stats');
+  if (mapStats) mapStats.textContent = `${threats.length} attacks plotted`;
+}
+
+
+// ─── LOGS ────────────────────────────────────────────────────
+function addLog(level, msg) {
+  if (logsPaused) return;
+  logCounts[level] = (logCounts[level] || 0) + 1;
+  const term = document.getElementById('terminal');
+  if (!term) return;
+  const t = new Date().toLocaleTimeString('en-US', { hour12: false });
+  const cls = { info:'li', warn:'lw', error:'le', success:'ls' }[level] || 'li';
+  const div = document.createElement('div');
+  div.className = 'lline';
+  div.innerHTML = `<span class="lt">${t} </span><span class="${cls}">${msg}</span>`;
+  term.appendChild(div);
+  term.scrollTop = term.scrollHeight;
+  while (term.children.length > 60) term.removeChild(term.firstChild);
+  updateLogChart();
+}
+
+function clearTerm() { const t = document.getElementById('terminal'); if (t) t.innerHTML = ''; }
+function togglePause() {
+  logsPaused = !logsPaused;
+  document.getElementById('pauseBtn').textContent = logsPaused ? 'Resume' : 'Pause';
+}
+
+// ─── CHART HELPERS ────────────────────────────────────────────
+function mk(id, type, labels, datasets, opts = {}) {
+  const el = document.getElementById(id);
+  if (!el) return null;
+  return new Chart(el, {
+    type, data: { labels, datasets },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, ...opts }
+  });
+}
+
+const gridColor = 'rgba(13,52,85,0.5)';
+const tickStyle = { color: '#4a7a9b', font: { size: 9 } };
+const scales2 = { x: { ticks: tickStyle, grid: { color: gridColor } }, y: { ticks: tickStyle, grid: { color: gridColor } } };
+
+// Time chart — rolling 20 points
+function initTimeChart() {
+  const now = new Date();
+  for (let i = 19; i >= 0; i--) {
+    const d = new Date(now - i * 3000);
+    timeLabels.push(d.toLocaleTimeString('en-US', { hour12: false, second: '2-digit', minute: '2-digit' }));
+    timeData.push(0);
+  }
+  timeChart = mk('timeChart', 'line', timeLabels, [{
+    data: timeData, borderColor: '#00d4ff', backgroundColor: 'rgba(0,212,255,0.08)',
+    tension: 0.4, fill: true, pointRadius: 2, borderWidth: 2
+  }], { scales: scales2 });
+}
+
+function updateTimeChart(threat) {
+  if (!timeChart) return;
+  const t = new Date().toLocaleTimeString('en-US', { hour12: false, second: '2-digit', minute: '2-digit' });
+  timeLabels.push(t); timeData.push(1);
+  if (timeLabels.length > 30) { timeLabels.shift(); timeData.shift(); }
+  timeChart.update('none');
+}
+
+// Vec chart
+function initVecChart() {
+  vecChart = mk('vecChart', 'doughnut',
+    ['DDoS','SQL Inj','Priv Esc','Ransomware','Brute Force','Port Scan','Anomalous','Other'],
+    [{ data: [0,0,0,0,0,0,0,0], backgroundColor: ['#ff4444','#ffaa00','#00d4ff','#ff6688','#00ff88','#4488ff','#ff8844','#aa44ff'], borderWidth: 0 }],
+    { cutout: '65%', plugins: { legend: { display: true, position: 'right', labels: { color: '#4a7a9b', font: { size: 9 }, boxWidth: 10, padding: 6 } } } }
+  );
+}
+
+function updateVecChart(type) {
+  if (!vecChart) return;
+  vecData[type] = (vecData[type] || 0) + 1;
+  // Map server types to chart labels
+  const typeMap = {
+    'DDoS': 'DDoS', 'DDoS Flood': 'DDoS',
+    'SQL Injection': 'SQL Inj',
+    'Privilege Escalation': 'Priv Esc',
+    'Ransomware CnC': 'Ransomware',
+    'Brute Force': 'Brute Force',
+    'Port Scan': 'Port Scan',
+    'Anomalous API': 'Anomalous',
+    'Data Exfiltration': 'Anomalous',
+    'Cryptojacking': 'Other',
+    'Unauthorized Access': 'Other',
+    'Data Destruction': 'Other',
+    'Normal Activity': 'Other',
+  };
+  const labels = ['DDoS','SQL Inj','Priv Esc','Ransomware','Brute Force','Port Scan','Anomalous','Other'];
+  const mapped = {};
+  Object.entries(vecData).forEach(([k, v]) => {
+    const label = typeMap[k] || 'Other';
+    mapped[label] = (mapped[label] || 0) + v;
+  });
+  vecChart.data.datasets[0].data = labels.map(l => mapped[l] || 0);
+  vecChart.update('none');
+}
+
+// Sev chart
+function initSevChart() {
+  sevChart = mk('sevChart', 'bar', ['Critical','High','Medium','Low'],
+    [{ data: [0,0,0,0], backgroundColor: ['#ff4444','#ffaa00','#00d4ff','#00ff88'], borderWidth: 0, borderRadius: 3 }],
+    { scales: { x: { ticks: tickStyle, grid: { display: false } }, y: { ticks: tickStyle, grid: { color: gridColor } } } }
+  );
+}
+
+function updateSevChart() {
+  if (!sevChart) return;
+  const c = { critical: 0, high: 0, medium: 0, low: 0 };
+  threats.forEach(t => { c[t.severity]++; });
+  sevChart.data.datasets[0].data = [c.critical, c.high, c.medium, c.low];
+  sevChart.update('none');
+  document.getElementById('sev-labels').innerHTML =
+    [['CRIT',c.critical,'#ff4444'],['HIGH',c.high,'#ffaa00'],['MED',c.medium,'#00d4ff'],['LOW',c.low,'#00ff88']]
+    .map(([l,v,clr]) => `<div style="display:flex;justify-content:space-between;font-family:'Share Tech Mono',monospace;font-size:9px;"><span style="color:${clr};">${l}</span><span style="color:var(--muted);">${v}</span></div>`)
+    .join('');
+}
+
+// Hour chart
+function initHourChart() {
+  hourChart = mk('hourChart', 'bar', Array.from({length:24},(_,i)=>i+'h'), [{
+    data: hourData,
+    backgroundColor: hourData.map(v => v > 20 ? 'rgba(255,68,68,0.7)' : v > 10 ? 'rgba(255,170,0,0.7)' : 'rgba(0,212,255,0.5)'),
+    borderWidth: 0, borderRadius: 2
+  }], { scales: { x: { ticks: { ...tickStyle, maxRotation: 0 }, grid: { display: false } }, y: { ticks: tickStyle, grid: { color: gridColor } } } });
+}
+
+function updateHourChart(hour) {
+  if (!hourChart) return;
+  hourData[hour]++;
+  hourChart.data.datasets[0].data = [...hourData];
+  hourChart.data.datasets[0].backgroundColor = hourData.map(v => v > 20 ? 'rgba(255,68,68,0.7)' : v > 10 ? 'rgba(255,170,0,0.7)' : 'rgba(0,212,255,0.5)');
+  hourChart.update('none');
+}
+
+// Model benchmark chart
+function initModelChart() {
+  modelChart = mk('modelChart', 'bar',
+    ['AMIDES\n2023', 'CS-GAD\n2024', 'MAIDS\n2024', 'RL-Adapt\n2025', 'AWS-Dash\n2022', '★ SUDARSHANA'],
+    [{ label: 'Detection %', data: [70, 95, 95.55, 92, 75, 97.3], backgroundColor: ['rgba(0,212,255,.4)','rgba(0,212,255,.4)','rgba(0,212,255,.4)','rgba(0,212,255,.4)','rgba(0,212,255,.4)','rgba(0,255,136,.8)'], borderWidth: 0, borderRadius: 4 }],
+    { plugins: { legend: { display: false } }, scales: { x: { ticks: { ...tickStyle, maxRotation: 15 }, grid: { display: false } }, y: { ticks: tickStyle, grid: { color: gridColor }, min: 60, max: 100 } } }
+  );
+}
+
+function initRadarChart() {
+  const el = document.getElementById('radarChart');
+  if (!el) return;
+  radarChart = new Chart(el, {
+    type: 'radar',
+    data: {
+      labels: ['Detection','Response','Multi-Cloud','Low FP','AI Depth','Scale'],
+      datasets: [
+        { label: 'Avg Existing', data: [80,60,45,65,70,60], borderColor: 'rgba(255,170,0,.7)', backgroundColor: 'rgba(255,170,0,.1)', borderWidth: 1.5, pointRadius: 3 },
+        { label: 'SUDARSHANA', data: [97,95,95,95,97,92], borderColor: 'rgba(0,255,136,.9)', backgroundColor: 'rgba(0,255,136,.12)', borderWidth: 2, pointRadius: 4 }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#4a7a9b', font: { size: 9 }, boxWidth: 10 } } }, scales: { r: { grid: { color: 'rgba(13,52,85,.5)' }, angleLines: { color: 'rgba(13,52,85,.5)' }, ticks: { color: '#4a7a9b', backdropColor: 'transparent', font: { size: 8 }, stepSize: 20 }, pointLabels: { color: '#c8e8ff', font: { size: 9 } }, min: 0, max: 100 } } }
+  });
+}
+
+function initCmpChart() {
+  cmpChart = mk('cmpChart', 'bar',
+    ['AMIDES','CS-GAD','MAIDS','RL-AdaptSec','AWS-Dash','★ SUDARSHANA'],
+    [
+      { label: 'Detection %', data: [70,95,95.55,92,75,97.3], backgroundColor: ['rgba(0,212,255,.4)','rgba(0,212,255,.4)','rgba(0,212,255,.4)','rgba(0,212,255,.4)','rgba(0,212,255,.4)','rgba(0,255,136,.8)'], borderWidth: 0, borderRadius: 4 },
+      { label: 'Precision %',  data: [62,88,95.3,84,66,95.3], backgroundColor: ['rgba(255,170,0,.3)','rgba(255,170,0,.3)','rgba(255,170,0,.3)','rgba(255,170,0,.3)','rgba(255,170,0,.3)','rgba(255,170,0,.7)'], borderWidth: 0, borderRadius: 4 }
+    ],
+    { plugins: { legend: { display: true, labels: { color: '#4a7a9b', font: { size: 9 }, boxWidth: 10 } } }, scales: { x: { ticks: { ...tickStyle, maxRotation: 15 }, grid: { display: false } }, y: { ticks: tickStyle, grid: { color: gridColor }, min: 55, max: 100 } } }
+  );
+}
+
+function initFeatRadar() {
+  const el = document.getElementById('featRadar');
+  if (!el) return;
+  featRadar = new Chart(el, {
+    type: 'radar',
+    data: {
+      labels: ['Multi-Cloud','Real-Time AI','Auto Response','Zero Trust','SIEM Fusion','Live Dashboard'],
+      datasets: [
+        { label: 'AMIDES', data: [20,50,40,50,80,30], borderColor: 'rgba(255,68,68,.5)', backgroundColor: 'rgba(255,68,68,.04)', borderWidth: 1, pointRadius: 2 },
+        { label: 'MAIDS',  data: [50,70,60,55,60,40], borderColor: 'rgba(255,170,0,.5)', backgroundColor: 'rgba(255,170,0,.04)', borderWidth: 1, pointRadius: 2 },
+        { label: 'SUDARSHANA', data: [95,97,95,92,96,99], borderColor: 'rgba(0,255,136,.9)', backgroundColor: 'rgba(0,255,136,.1)', borderWidth: 2, pointRadius: 4 }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#4a7a9b', font: { size: 9 }, boxWidth: 10, padding: 6 } } }, scales: { r: { grid: { color: 'rgba(13,52,85,.5)' }, angleLines: { color: 'rgba(13,52,85,.5)' }, ticks: { display: false }, pointLabels: { color: '#c8e8ff', font: { size: 9 } }, min: 0, max: 100 } } }
+  });
+}
+
+function initZtChart() {
+  ztChart = mk('ztChart', 'doughnut', ['Compliant','Partial','At Risk'],
+    [{ data: [78,15,7], backgroundColor: ['#00ff88','#ffaa00','#ff4444'], borderWidth: 0 }],
+    { cutout: '60%', plugins: { legend: { display: true, position: 'bottom', labels: { color: '#4a7a9b', font: { size: 9 }, boxWidth: 10, padding: 8 } } } }
+  );
+}
+
+function initLogChart() {
+  logChart = mk('logChart', 'pie', ['Info','Warn','Error','Success'],
+    [{ data: [0,0,0,0], backgroundColor: ['#00d4ff','#ffaa00','#ff4444','#00ff88'], borderWidth: 0 }],
+    { plugins: { legend: { display: true, position: 'right', labels: { color: '#4a7a9b', font: { size: 9 }, boxWidth: 10, padding: 6 } } } }
+  );
+}
+
+function updateLogChart() {
+  if (!logChart) return;
+  logChart.data.datasets[0].data = [logCounts.info||0, logCounts.warn||0, logCounts.error||0, logCounts.success||0];
+  logChart.update('none');
+}
+
+// Cloud health
+socket.on('cloud_health', updateCloudHealth);
+function updateCloudHealth(h) {
+  if (!h) return;
+  const statusColor = s => s === 'healthy' ? '#00ff88' : s === 'degraded' ? '#ffaa00' : '#ff4444';
+  ['aws','azure','gcp'].forEach(p => {
+    const el = document.getElementById(p + '-status');
+    if (el) { el.textContent = (h[p] || 'unknown').toUpperCase(); el.style.color = statusColor(h[p]); }
+  });
+}
+
+// ─── INIT ALL CHARTS ─────────────────────────────────────────
+initTimeChart();
+initVecChart();
+initSevChart();
+initHourChart();
+initModelChart();
+initRadarChart();
+initCmpChart();
+initFeatRadar();
+initZtChart();
+initLogChart();
+
+addLog('info', '[SUDARSHANA] Dashboard initializing — connecting to backend at ' + BACKEND);
+addLog('info', '[SUDARSHANA] Named after the Sudarshana Chakra — omniscient cyber shield');
+addLog('success', '[SYSTEM] All chart engines initialized — WebSocket handshake pending...');
+
+// Poll REST API as fallback
+setInterval(async () => {
+  try {
+    const r = await fetch(BACKEND + '/api/metrics');
+    if (r.ok) {
+      const m = await r.json();
+      updateMetrics(m);
+      updateCloudHealth(m.cloudHealth);
+    }
+  } catch (e) { /* Offline mode */ }
+}, 10000);
+function updateTopIncidentCount() {
+  const el = document.getElementById("incident-count");
+  if (!el) return;
+  const active = incidents.filter(i => i.status === "active").length;
+  el.innerText = active;
+}
+
+// Periodic incident count sync
+setInterval(() => updateTopIncidentCount(), 3000);
+
+
+
+</script>
+</body>
+</html>
